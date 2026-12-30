@@ -29,7 +29,7 @@ static struct Command commands[] = {
 
 /***** Implementations of basic kernel monitor commands *****/
 
-int
+	int
 mon_help(int argc, char **argv, struct Trapframe *tf)
 {
 	int i;
@@ -39,7 +39,7 @@ mon_help(int argc, char **argv, struct Trapframe *tf)
 	return 0;
 }
 
-int
+	int
 mon_kerninfo(int argc, char **argv, struct Trapframe *tf)
 {
 	extern char _start[], entry[], etext[], edata[], end[];
@@ -51,24 +51,32 @@ mon_kerninfo(int argc, char **argv, struct Trapframe *tf)
 	cprintf("  edata  %08x (virt)  %08x (phys)\n", edata, edata - KERNBASE);
 	cprintf("  end    %08x (virt)  %08x (phys)\n", end, end - KERNBASE);
 	cprintf("Kernel executable memory footprint: %dKB\n",
-		ROUNDUP(end - entry, 1024) / 1024);
+			ROUNDUP(end - entry, 1024) / 1024);
 	return 0;
 }
 
-int
+	int
 mon_backtrace(int argc, char **argv, struct Trapframe *tf)
 {
 	// Your code here.
 	// ebp 11223344 eip 11223344 args 4byte 4byte 4byte 4byte
 	// 
-	
-	uint32_t *ebp = (uint32_t *) read_ebp();
-	while(ebp != 0){
-    uint32_t a1, a2, a3, a4, a5;
-		cprintf("ebp %x ", (uint32_t) ebp);
-    cprintf("eip %08x ", ebp[1]);
-    cprintf("args %08x %08x %08x %08x\n", ebp[2], ebp[3], ebp[4], ebp[5], ebp[6]);
 
+	uint32_t *ebp = (uint32_t *) read_ebp();
+	struct Eipdebuginfo debug = {0, 0, 0, 0, 0, 0,};
+
+	while(ebp != 0){
+		uint32_t a1, a2, a3, a4, a5;
+		
+		uintptr_t eip = (uintptr_t) ebp[1];
+		debuginfo_eip(eip, &debug);
+			
+		cprintf("ebp %x ", (uint32_t) ebp);
+		cprintf("eip %08x ", ebp[1]);
+		cprintf("args %08x %08x %08x %08x\n", ebp[2], ebp[3], ebp[4], ebp[5], ebp[6]);
+
+		cprintf("\t%s:%d: ", debug.eip_file, debug.eip_line);	
+		cprintf("%.*s+%d\n", debug.eip_fn_namelen, debug.eip_fn_name, (uint32_t) eip - debug.eip_fn_addr);
 		ebp = (uint32_t *) (*ebp);
 	}
 	return 0;
@@ -82,7 +90,7 @@ mon_backtrace(int argc, char **argv, struct Trapframe *tf)
 #define WHITESPACE "\t\r\n "
 #define MAXARGS 16
 
-static int
+	static int
 runcmd(char *buf, struct Trapframe *tf)
 {
 	int argc;
@@ -121,7 +129,7 @@ runcmd(char *buf, struct Trapframe *tf)
 	return 0;
 }
 
-void
+	void
 monitor(struct Trapframe *tf)
 {
 	char *buf;
