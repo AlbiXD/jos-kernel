@@ -24,6 +24,7 @@ struct Command {
 static struct Command commands[] = {
 	{ "help", "Display this list of commands", mon_help },
 	{ "kerninfo", "Display information about the kernel", mon_kerninfo },
+	{ "backtrace", "Display a stack backtrace", mon_backtrace}
 };
 
 /***** Implementations of basic kernel monitor commands *****/
@@ -58,7 +59,20 @@ int
 mon_backtrace(int argc, char **argv, struct Trapframe *tf)
 {
 	// Your code here.
+	// ebp 11223344 eip 11223344 args 4byte 4byte 4byte 4byte
+	// 
+	
+	uint32_t *ebp = (uint32_t *) read_ebp();
+	while(ebp != 0){
+    uint32_t a1, a2, a3, a4, a5;
+		cprintf("ebp %x ", (uint32_t) ebp);
+    cprintf("eip %08x ", ebp[1]);
+    cprintf("args %08x %08x %08x %08x\n", ebp[2], ebp[3], ebp[4], ebp[5], ebp[6]);
+
+		ebp = (uint32_t *) (*ebp);
+	}
 	return 0;
+
 }
 
 
